@@ -38,6 +38,7 @@ const BACKPACK_LAYER: usize = 0x15;
 const MAX_CONTAINER_DEPTH: usize = 8;
 /// Paperdoll "Options" button art, the page's #options.
 const OPTIONS_GUMP: u32 = 0x07D6;
+const BANDAGE: u16 = 0x0E21;
 
 fn setup(app: &mut App) {
     app.add_systems(Schedule::Update, update_gump);
@@ -274,7 +275,7 @@ fn update_gump(
         if serial.value == follow {
             follow_seen = true;
             if distance > 1 && now % FOLLOW_EVERY == 1 {
-                actions::walk_to_within(actions::Point { x: pos.x, y: pos.y, z: pos.z }, 1);
+                actions::walk_to(actions::Point { x: pos.x, y: pos.y, z: pos.z }, 1);
             }
         }
         if distance > RANGE {
@@ -317,7 +318,7 @@ fn update_gump(
     }
     for slot in state.rows.iter_mut().skip(nearby.len()) {
         if slot.view.take().is_some() {
-            host::page_edit_element(page, slot.row, &class(true, "hidden"));
+            host::page_edit(page, &host::PageTarget::Element(slot.row), &class(true, "hidden"));
         }
     }
     for (i, view) in nearby.into_iter().enumerate() {
@@ -384,8 +385,8 @@ fn sync_collapse(state: &mut UiState, page: u64, cmds: &mut Commands) {
 
 /// The page hides the list and the filters of a collapsed window.
 fn show_collapsed(page: u64, collapsed: bool) {
-    host::page_edit(page, "frame", &class(collapsed, "collapsed"));
-    host::page_edit(page, "collapse", &PageChange::Text(collapse_label(collapsed).into()));
+    host::page_edit(page, &host::PageTarget::Id("frame".into()), &class(collapsed, "collapsed"));
+    host::page_edit(page, &host::PageTarget::Id("collapse".into()), &PageChange::Text(collapse_label(collapsed).into()));
 }
 
 fn window_height(settings: &Settings) -> (f32, f32) {
@@ -409,9 +410,9 @@ fn sync_filters(state: &mut UiState, page: u64) {
     if state.panel_view.as_ref() == Some(&view) {
         return;
     }
-    host::page_edit(page, "frame", &class(view.0, "filters"));
+    host::page_edit(page, &host::PageTarget::Id("frame".into()), &class(view.0, "filters"));
     for flag in 0..NOTORIETIES {
-        host::page_edit(page, &format!("noto-{flag}"), &class(view.1.contains(&flag), "off"));
+        host::page_edit(page, &host::PageTarget::Id(format!("noto-{flag}")), &class(view.1.contains(&flag), "off"));
     }
     state.panel_view = Some(view);
 }
@@ -462,7 +463,7 @@ fn update_row(page: u64, slot: &mut RowSlot, view: RowView) {
     }
     let old = slot.view.take();
     let changed = |same: &dyn Fn(&RowView) -> bool| !old.as_ref().is_some_and(same);
-    let edit = |element: u64, change: PageChange| host::page_edit_element(page, element, &change);
+    let edit = |element: u64, change: PageChange| host::page_edit(page, &host::PageTarget::Element(element), &change);
     let attr = |element: u64, name: &str, value: String| edit(element, PageChange::Attr((name.into(), value)));
     if old.is_none() {
         edit(slot.row, class(false, "hidden"));
@@ -664,7 +665,7 @@ fn find_bandage(player: &Query<&EquipmentSlots, With<Player>>) -> Option<u32> {
 
 fn bandage_in(contained: &HashMap<u64, Contained>, backpack: u64) -> Option<u32> {
     contained.values().find_map(|item| {
-        if item.graphic != helpers::BANDAGE {
+        if item.graphic != BANDAGE {
             return None;
         }
         let mut parent = item.parent;
@@ -709,7 +710,7 @@ fn options_art_size() -> (f32, f32) {
 
 /// Opens the window where it always starts, at its saved size.
 fn open_window(cmds: &mut Commands, settings: &Settings) -> Option<u64> {
-    let page = host::page_spawn(PAGE_NAME, PAGE_HTML, PAGE_CSS, 30, 150)?;
+    let page = host::page_open(PAGE_NAME, PAGE_HTML, PAGE_CSS, Some((30, 150)))?;
     let (height, min_height) = window_height(settings);
     cmds.entity(Entity::from_bits(page)).insert((
         Node {
@@ -747,14 +748,14 @@ mod tests {
             (bag, item(20, 0x0E75, backpack)),
             (inner, item(30, 0x0E75, bag)),
             (10, item(100, 0x0F0E, backpack)),
-            (11, item(110, helpers::BANDAGE, bank)),
+            (11, item(110, BANDAGE, bank)),
         ]);
         assert_eq!(bandage_in(&contained, backpack), None, "another container's bandage");
-        contained.insert(12, item(120, helpers::BANDAGE, inner));
+        contained.insert(12, item(120, BANDAGE, inner));
         assert_eq!(bandage_in(&contained, backpack), Some(120), "two bags deep");
         contained.remove(&12);
         assert_eq!(bandage_in(&contained, backpack), None, "it left its container");
-        contained.insert(13, item(130, helpers::BANDAGE, 77));
+        contained.insert(13, item(130, BANDAGE, 77));
         assert_eq!(bandage_in(&contained, backpack), None, "a parent nobody knows");
     }
 

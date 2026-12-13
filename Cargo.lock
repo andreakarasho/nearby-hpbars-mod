@@ -17,7 +17,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 [[package]]
 name = "cuo-mod-sdk"
 version = "0.5.0"
-source = "git+https://github.com/ClassicUO/classicuo-mods-sdk?rev=9e7bbcf#9e7bbcf09c37ac5120758cb671adcbe8d665a841"
+source = "git+https://github.com/ClassicUO/classicuo-mods-sdk?rev=d6c31fd#d6c31fd4cdba93a7a1ce5c948a3f450caefef607"
 dependencies = [
  "cuo-mod-sdk-macros",
  "serde",
@@ -28,7 +28,7 @@ dependencies = [
 [[package]]
 name = "cuo-mod-sdk-macros"
 version = "0.5.0"
-source = "git+https://github.com/ClassicUO/classicuo-mods-sdk?rev=9e7bbcf#9e7bbcf09c37ac5120758cb671adcbe8d665a841"
+source = "git+https://github.com/ClassicUO/classicuo-mods-sdk?rev=d6c31fd#d6c31fd4cdba93a7a1ce5c948a3f450caefef607"
 dependencies = [
  "proc-macro2",
  "quote",
